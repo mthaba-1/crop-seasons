@@ -14,21 +14,34 @@ elif choice == "2":
 else:
     crop = input("Enter crop name: ")
     region = input("Enter area name: ")
+# 2. Normalize known spellings before searching.
+from difflib import get_close_matches
 
-# 2  Open the data file
+ALIASES = {"ذره": "ذرة"}
+crop = crop.strip()
+crop = ALIASES.get(crop, crop)
+region = region.strip()
 
-with open('data/field_crops.csv', 'r') as csv_file:
+with open("data/field_crops.csv", encoding="utf-8-sig", newline="") as csv_file:
     csv_reader = csv.reader(csv_file)
-    found = False
+    next(csv_reader, None)  # Skip the header.
+    rows = [row for row in csv_reader if len(row) >= 4]
 
-# 3. Find the row matching both crop and region
-    for row in csv_reader:
-        if (row =="" or crop in  row[0]) and (region =="" or region in row[2]):
-            print("Region:", row[2])
-            print("Season:", row[3])
-            print("---")
-            found = True
-    if not found:
-        print("No documented data")
+# 3. Keep the selected crop and region filters.
+found = False
+for row in rows:
+    if (not crop or crop in row[0]) and (not region or region in row[2]):
+        print("المحصول:", row[0])
+        print("المنطقة:", row[2])
+        print("الموسم:", row[3])
+        print("---")
+        found = True
 
-# 4. Show the season, or a "no documented data" reply, missing documentation does not mean the crop cannot grow there
+# 4. Suggest names only if the crop itself was not found.
+if not found:
+    print("ما في بيانات موثقة للبحث ده.")
+    crop_names = sorted({row[0] for row in rows if row[0]})
+    if crop and not any(crop in name for name in crop_names):
+        suggestions = get_close_matches(crop, crop_names, n=3, cutoff=0.6)
+        if suggestions:
+            print("هل تقصد: " + "، ".join(suggestions) + "؟")
